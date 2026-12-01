@@ -298,6 +298,8 @@ export function ChatMessageList({ onCloseApp, onOpenHistorySearch, activeSession
                             .filter(s => {
                                 if (!(s.isGroup || contactIds.has(s.contactId))) return false;
                                 if (!hasSessionListContent(s.id)) return false;
+                                // 归档角色的私聊从消息列表隐藏（记录与记忆保留，取消归档后回来）
+                                if (!s.isGroup && allChars.find(c => c.id === s.contactId)?.archived === true) return false;
                                 if (listTab === "private" && s.isGroup) return false;
                                 if (listTab === "group" && !s.isGroup) return false;
                                 if (!keyword) return true;

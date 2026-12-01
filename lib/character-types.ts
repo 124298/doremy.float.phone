@@ -9,6 +9,8 @@ export type Character = {
   personality?: string;    // 角色性格
   timeZone?: string;       // IANA 时区，例如 America/New_York；空值表示跟随系统时间
   tags?: string[];
+  /** 归档：从聊天列表隐藏、但保留角色卡、聊天记录与记忆，可随时取消归档找回。 */
+  archived?: boolean;
   createdAt: string;
   updatedAt: string;
 

@@ -104,8 +104,8 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         const rawContacts = loadChatContacts();
         const enriched = rawContacts.map(c => ({
             ...c,
-            char: chars.find(ch => ch.id === c.characterId)
-        })).filter(c => c.char);
+            char: loadCharacters().find(ch => ch.id === c.characterId)
+        })).filter(c => c.char && c.char.archived !== true);
         enriched.sort((a, b) => (a.char?.name || "").localeCompare(b.char?.name || ""));
         setContacts(enriched);
 

@@ -365,6 +365,13 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
                 onNotice("导出成功");
               }
             }}
+            onToggleArchive={() => {
+              const c = view.id ? characters.find(x => x.id === view.id) : null;
+              if (!c) return;
+              const nextArchived = !c.archived;
+              updateChars(characters.map(x => x.id === c.id ? { ...x, archived: nextArchived, updatedAt: new Date().toISOString() } : x));
+              onNotice(nextArchived ? "已归档：聊天列表已隐藏，聊天记录与记忆保留" : "已取消归档：已恢复到聊天列表");
+            }}
             onNotice={onNotice}
           />
         )}
@@ -1855,6 +1862,7 @@ function CharArchiveView({
   onDelete,
   onExportJson,
   onExportPng,
+  onToggleArchive,
   onNotice = () => { },
   dummy,
 }: {
@@ -1869,6 +1877,8 @@ function CharArchiveView({
   onDelete: () => void | Promise<void>;
   onExportJson: () => void;
   onExportPng: () => Promise<void>;
+  /** 归档/取消归档当前角色；归档只隐藏聊天入口，不删除任何数据 */
+  onToggleArchive?: () => void;
   onNotice?: (text: string) => void;
   dummy?: boolean;
 }) {
@@ -2576,6 +2586,11 @@ function CharArchiveView({
               <>
                 <button className="char-archive-btn" onClick={onExportPng}>EXPORT IMG</button>
                 <button className="char-archive-btn" onClick={onExportJson}>EXPORT JSON</button>
+                {onToggleArchive && (
+                  <button className="char-archive-btn" onClick={onToggleArchive}>
+                    {char.archived ? "UNARCHIVE" : "ARCHIVE"}
+                  </button>
+                )}
                 <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>DELETE</button>
               </>
             ) : null
