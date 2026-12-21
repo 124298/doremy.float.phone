@@ -6,6 +6,10 @@
 # conventional config-file change and performs a fresh production build.
 # story-tail-editor-modal: 2026-09-11
 
+# 新一轮用量周期后的生产重部署触发点（
+# Netlify 免费额度用尽会限制站点，新周期开始后需要一次新的构建才会恢复）。
+# rebuild-trigger: 2026-11-24
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
