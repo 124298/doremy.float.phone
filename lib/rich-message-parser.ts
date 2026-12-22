@@ -778,7 +778,8 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
         parts.push({
             content: "",
             mediaType: "html_card",
-            mediaData: { htmlCardTitle: card.title, htmlCardHtml: card.html },
+            // status: "pending" = 未拆封；用户在信件弹窗点「收下信件」后由气泡写成 "received"
+            mediaData: { htmlCardTitle: card.title, htmlCardHtml: card.html, status: "pending" },
         });
     }
 

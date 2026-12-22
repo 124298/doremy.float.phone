@@ -123,6 +123,10 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
             return <MusicShareBubble msg={msg} onPlay={onMusicPlay} />;
         case "media_file":
             return <MediaFileBubble msg={msg} onUpdate={onUpdate} characterId={characterId} />;
+        case "html_card":
+            // 角色寄来的信件卡：content 为空、正文在 mediaData 里，必须在 switch 里显式接住，
+            // 否则会落到 default 分支当普通文本渲染，渲染出一个空气泡。
+            return <HtmlCardBubble msg={msg} charName={charName} userName={userName} onUpdate={onUpdate} onSystemMessage={onSystemMessage} />;
         case "xiaohongshu_note_share":
             return <XiaohongshuShareBubble msg={msg} />;
         case "audio":
@@ -158,6 +162,9 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
         if (prev.msg.mediaData?.imageCollection !== next.msg.mediaData?.imageCollection) return false;
         if (prev.msg.mediaData?.imageIndex !== next.msg.mediaData?.imageIndex) return false;
         if (prev.msg.mediaData?.claimedBy?.length !== next.msg.mediaData?.claimedBy?.length) return false;
+        // 信件卡片：标题/正文变化要重渲染；status 已在上面比较（pending → received 会刷新）
+        if (prev.msg.mediaData?.htmlCardTitle !== next.msg.mediaData?.htmlCardTitle) return false;
+        if (prev.msg.mediaData?.htmlCardHtml !== next.msg.mediaData?.htmlCardHtml) return false;
         if (prev.msg.mediaData?.appName !== next.msg.mediaData?.appName) return false;
         if (prev.msg.mediaData?.appCardTitle !== next.msg.mediaData?.appCardTitle) return false;
         if (prev.msg.mediaData?.appCardBody !== next.msg.mediaData?.appCardBody) return false;

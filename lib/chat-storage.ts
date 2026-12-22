@@ -288,6 +288,8 @@ export type ChatMessage = {
         /** HTML 信件卡片：标题（角色给的）与原始 HTML 正文（渲染前必过白名单清洗） */
         htmlCardTitle?: string;
         htmlCardHtml?: string;
+        /** 收下信件后的那条系统提示是否已经插过（防重复插同一条提示） */
+        htmlCardReceiptNotice?: boolean;
         fileDuration?: number;
         useReferenceImage?: boolean; // AI photo tag: whether to send the character reference image to the generator
         disableReferenceImage?: boolean; // Explicit per-image opt-out; missing means use identity references automatically
@@ -716,6 +718,12 @@ export function getChatMessagePreview(msg: ChatMessage): string {
     if (msg.mediaType === "image") {
         const label = msg.mediaData?.label?.trim();
         return label ? `[图片] ${label}` : "[图片]";
+    }
+    if (msg.mediaType === "html_card") {
+        // 信件卡片正文在 mediaData 里、content 为空，会话列表得有独立预览文案，
+        // 否则只显示通用的 [html_card] 占位。
+        const title = msg.mediaData?.htmlCardTitle?.trim();
+        return title ? `[信件] ${title}` : "[信件]";
     }
     if (msg.mediaType === "app_card") {
         const appName = msg.mediaData?.appName || "APP";
