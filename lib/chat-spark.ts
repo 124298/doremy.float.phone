@@ -127,7 +127,9 @@ function loadRecords(): SparkRecordMap {
 // ── 订阅（徽章跨天/收到新消息时自动刷新） ──────────────────
 
 const listeners = new Set<() => void>();
-let dayTimer: ReturnType<typeof setInterval> | null = null;
+// 浏览器里 window.setInterval 返回 number；不能写 ReturnType<typeof setInterval>
+// （在装了 @types/node 的工程里它会被解析成 NodeJS.Timeout，赋值直接类型不兼容）。
+let dayTimer: number | null = null;
 
 function notifyChatSpark(): void {
     for (const listener of Array.from(listeners)) {
@@ -141,13 +143,14 @@ function notifyChatSpark(): void {
 
 export function subscribeChatSpark(listener: () => void): () => void {
     listeners.add(listener);
-    if (!dayTimer && typeof window !== "undefined") {
+    if (dayTimer === null && typeof window !== "undefined") {
         // 每分钟对一次日期：过了零点，「今日已续」要自动变成「今日未续」
         dayTimer = window.setInterval(() => notifyChatSpark(), 60_000);
     }
     return () => {
         listeners.delete(listener);
-        if (listeners.size === 0 && dayTimer) {
+        // 用 !== null 判断而不是真值判断：定时器 id 理论上可以是 0
+        if (listeners.size === 0 && dayTimer !== null && typeof window !== "undefined") {
             window.clearInterval(dayTimer);
             dayTimer = null;
         }
