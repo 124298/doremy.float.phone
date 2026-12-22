@@ -676,6 +676,16 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
     const declinedAvatarRecommendation = /[\[【]\s*拒绝头像推荐\s*[\]】]/.test(rawText);
     const characterRemarkMatch = rawText.match(/[\[【]\s*(?:给用户备注|给你备注|用户备注)\s*[：:]\s*([^\]】\n]{1,40})\s*[\]】]/);
     const characterRemarkForUser = characterRemarkMatch?.[1]?.trim();
+    // 角色发出的 HTML 信件 / 日记卡片：[HTML卡片:标题]...[/HTML卡片]，正文可跨行。
+    // 必须在分段（按空行切）之前整块摘掉，否则 HTML 里的空行会把卡片切碎成普通文本。
+    const htmlCards: { title: string; html: string }[] = [];
+    rawText = rawText.replace(
+        /\[(?:HTML卡片|HTML信件|信件卡片)\s*[：:]\s*([^\]\n]{0,60})\]([\s\S]*?)\[\/(?:HTML卡片|HTML信件|信件卡片)\]/gi,
+        (_match, title: string, html: string) => {
+            htmlCards.push({ title: String(title ?? "").trim(), html: String(html ?? "") });
+            return "";
+        },
+    );
     // 0. FIRST: extract ```html blocks and <style>+HTML before any processing
     const htmlBlockPlaceholders: { placeholder: string; original: string }[] = [];
     let protected_ = rawText;
@@ -759,6 +769,16 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
                 meetingInviteAcceptResponse: meetingInvite.fields["同意反应"],
                 meetingInviteDeclineResponse: meetingInvite.fields["拒绝反应"],
             },
+        });
+    }
+
+    // 4.5 HTML 信件卡片：一条卡片一条消息，正文原样带出交给渲染层清洗（DOMParser 白名单 + 沙箱 iframe）
+    for (const card of htmlCards) {
+        if (!card.html.trim()) continue;
+        parts.push({
+            content: "",
+            mediaType: "html_card",
+            mediaData: { htmlCardTitle: card.title, htmlCardHtml: card.html },
         });
     }
 

@@ -32,6 +32,7 @@ import { payWithWalletBalance } from "@/lib/wallet-storage";
 import { formatShoppingPaymentRequestHistory } from "@/lib/shopping-payment-request";
 import { toCustomAppIconId } from "@/lib/custom-app-types";
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
+import { HtmlCardBubble } from "@/components/chat/html-card-bubble";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { CHAT_PLUGIN_SLOTS_CHANGED_EVENT, getChatPluginRuntime } from "@/lib/chat-plugin-runtime";
 
@@ -2241,6 +2242,15 @@ function MediaFileBubble({
     characterId?: string;
 }) {
     const rawUrl = msg.mediaUrl || "";
+    // HTML 信件卡片不是文件下载，走独立渲染（标题 + 折叠正文 + 预览弹窗 + 复制/保存）。
+    if (msg.mediaType === "html_card") {
+        return (
+            <HtmlCardBubble
+                title={msg.mediaData?.htmlCardTitle || "信件"}
+                html={msg.mediaData?.htmlCardHtml || ""}
+            />
+        );
+    }
     const fileType = msg.mediaData?.fileType || "file";
     const title = msg.mediaData?.fileName || msg.content || "";
     const [resolvedUrl, setResolvedUrl] = useState<string>(isMediaStoreRef(rawUrl) ? "" : rawUrl);
