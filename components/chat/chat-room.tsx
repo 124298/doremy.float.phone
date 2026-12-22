@@ -96,6 +96,7 @@ import { extractTextToolDirectiveText } from "@/lib/text-tool-protocol";
 import { emitChatPluginEvent, getChatPluginHookBus, runChatPluginTransform } from "@/lib/chat-plugin-hooks";
 import { CHAT_PLUGIN_TOAST_EVENT, getChatPluginRuntime } from "@/lib/chat-plugin-runtime";
 import { ChatPluginSlot } from "@/components/chat/chat-plugin-slot";
+import { ChatSparkBadge } from "@/components/chat/chat-spark-badge";
 import {
     createOrGetStorySession,
     hydrateStoryStorage,
@@ -6177,10 +6178,16 @@ export function ChatRoom({ session, onBack, onDeleted, isActive = true }: ChatRo
                         )}
                     </span>
                     <span className="page-header-right">
-                        {/* 历史检索入口统一放在聊天信息页，避免聊天室顶栏重复放置。 */}
-                        <button className="page-back-btn" type="button" onClick={() => setShowSettings(true)} aria-label="更多">
-                            <MoreHorizontal size={22} strokeWidth={1.5} />
-                        </button>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                            {/* 「续火花」：私聊顶栏显示火苗 + 连续天数（群聊与线下模式不显示） */}
+                            {!session.isGroup && !offlineMode && (
+                                <ChatSparkBadge sessionId={session.id} variant="header" />
+                            )}
+                            {/* 历史检索入口统一放在聊天信息页，避免聊天室顶栏重复放置。 */}
+                            <button className="page-back-btn" type="button" onClick={() => setShowSettings(true)} aria-label="更多">
+                                <MoreHorizontal size={22} strokeWidth={1.5} />
+                            </button>
+                        </span>
                     </span>
                 </div>
             </header>

@@ -20,6 +20,7 @@ import { resolveCharacterIdReference, resolveSessionCharacterIdentity } from "./
 import { migrateLegacyCharacterIdentityData } from "./character-id-migration";
 import { recordLifeDiagnostic } from "./life/life-diagnostics";
 import { recordPerformanceMetric } from "./performance-diagnostics";
+import { recordChatSparkForMessage } from "./chat-spark";
 
 export const DEFAULT_VISION_IMAGE_PROMPT_LIMIT = 1;
 export const MAX_VISION_IMAGE_PROMPT_LIMIT = 20;
@@ -1706,6 +1707,15 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
         window.dispatchEvent(new CustomEvent(CHAT_MESSAGE_PUSHED_EVENT, { detail: { message: newMsg } }));
     }
     emitChatPluginEvent("message.persisted", { message: newMsg });
+
+    // 「续火花」：私聊会话里每来一条真实消息就记一笔（纯本地记录，不进提示词、
+    // 不影响上下文 Token）。群聊不计；系统提示与工具类消息在 recordChatSparkForMessage 里排掉。
+    try {
+        const sparkSession = _sessionsCache.find(s => s.id === newMsg.sessionId);
+        if (!sparkSession?.isGroup) recordChatSparkForMessage(newMsg);
+    } catch {
+        // 火花记账失败绝不能影响消息落库
+    }
 
     // Keep a lightweight cross-app breadcrumb in the Life timeline. Do not copy full
     // chat history into Life; the canonical message remains in Chat storage.

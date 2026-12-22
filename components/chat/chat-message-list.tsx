@@ -23,6 +23,7 @@ import {
 } from "@/lib/chat-session-merge";
 import { kvSet } from "@/lib/kv-db";
 import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { ChatSparkBadge } from "./chat-spark-badge";
 import {
     getMascotLastPreview,
     getMascotChatSnapshot,
@@ -815,10 +816,14 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
             )}
             <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
                 <div className="flex justify-between items-center">
-                    <span className="ts-16 font-medium text-[var(--c-text-title)] truncate">
-                        {isGroup ? (session.groupName || "群聊") : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                    <span className="flex items-center min-w-0">
+                        <span className="ts-16 font-medium text-[var(--c-text-title)] truncate">
+                            {isGroup ? (session.groupName || "群聊") : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                        </span>
+                        {/* 「续火花」：每个私聊会话（=角色）一枚小火苗 */}
+                        {!isGroup && <ChatSparkBadge sessionId={session.id} variant="list" />}
                     </span>
-                    <span className="ts-12 text-[var(--c-icon)] font-medium">
+                    <span className="ts-12 text-[var(--c-icon)] font-medium shrink-0">
                         {formatChatUiTime(displayTime)}
                     </span>
                 </div>
