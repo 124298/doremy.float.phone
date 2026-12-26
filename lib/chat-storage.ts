@@ -162,6 +162,7 @@ export type ChatMessage = {
         | "group_admin_notice"
         | "media_file"
         | "html_card" // 角色发的 HTML 信件 / 日记卡片（正文经白名单清洗 + 沙箱 iframe 渲染）
+        | "text_file" // 角色发的本地 txt 文件（content 可空，正文在 mediaData.textFileContent）
         | `plugin:${string}`; // 聊天插件自定义消息类型（由注册该 kind 的插件渲染气泡）
     /**
      * 消息来源。call = 通话屏产生的消息（通话中的对话轮、用户从通话界面发的）。
@@ -290,6 +291,9 @@ export type ChatMessage = {
         htmlCardHtml?: string;
         /** 收下信件后的那条系统提示是否已经插过（防重复插同一条提示） */
         htmlCardReceiptNotice?: boolean;
+        /** 本地 txt 文件：文件名（已清洗、含 .txt 扩展名）与纯文本正文 */
+        textFileName?: string;
+        textFileContent?: string;
         fileDuration?: number;
         useReferenceImage?: boolean; // AI photo tag: whether to send the character reference image to the generator
         disableReferenceImage?: boolean; // Explicit per-image opt-out; missing means use identity references automatically

@@ -127,6 +127,8 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
             // 角色寄来的信件卡：content 为空、正文在 mediaData 里，必须在 switch 里显式接住，
             // 否则会落到 default 分支当普通文本渲染，渲染出一个空气泡。
             return <HtmlCardBubble msg={msg} charName={charName} userName={userName} onUpdate={onUpdate} onSystemMessage={onSystemMessage} />;
+        case "text_file":
+            return <TextFileBubble msg={msg} />;
         case "xiaohongshu_note_share":
             return <XiaohongshuShareBubble msg={msg} />;
         case "audio":
@@ -2249,15 +2251,8 @@ function MediaFileBubble({
     characterId?: string;
 }) {
     const rawUrl = msg.mediaUrl || "";
-    // HTML 信件卡片不是文件下载，走独立渲染（标题 + 折叠正文 + 预览弹窗 + 复制/保存）。
-    if (msg.mediaType === "html_card") {
-        return (
-            <HtmlCardBubble
-                title={msg.mediaData?.htmlCardTitle || "信件"}
-                html={msg.mediaData?.htmlCardHtml || ""}
-            />
-        );
-    }
+    // html_card 已在 MessageBubble 的 switch 里单独接住，不会走到本组件；
+    // 旧分支传了 HtmlCardBubble 不存在的 title/html props，属死代码 + 类型错误，已移除。
     const fileType = msg.mediaData?.fileType || "file";
     const title = msg.mediaData?.fileName || msg.content || "";
     const [resolvedUrl, setResolvedUrl] = useState<string>(isMediaStoreRef(rawUrl) ? "" : rawUrl);
@@ -2520,6 +2515,120 @@ function MediaFileBubble({
                 <span className="chat-media-file-title">{title}</span>
             </div>
             {url && <MediaSaveButton url={url} filename={ensureExtension(title, "file")} />}
+        </div>
+    );
+}
+
+function formatTxtSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function utf8TextBytes(text: string): number {
+    try {
+        return new TextEncoder().encode(text).length;
+    } catch {
+        return text.length * 3;
+    }
+}
+
+/** 角色发的本地 txt 文件气泡：文件名 + 大小 + 预览，点击弹窗纯文本转义预览，可复制/保存。 */
+function TextFileBubble({ msg }: { msg: ChatMessage }) {
+    const fileName = msg.mediaData?.textFileName || "未命名文件.txt";
+    const content = msg.mediaData?.textFileContent || "";
+    const [modalOpen, setModalOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const [saveNotice, setSaveNotice] = useState("");
+
+    const trimmedContent = useMemo(() => content.trimStart(), [content]);
+    const sizeBytes = useMemo(() => utf8TextBytes(content), [content]);
+    const preview = useMemo(() => trimmedContent.slice(0, 120), [trimmedContent]);
+
+    const copyText = async () => {
+        try {
+            await navigator.clipboard.writeText(content);
+            setCopied(true);
+        } catch {
+            try {
+                const area = window.document.createElement("textarea");
+                area.value = content;
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                window.document.body.appendChild(area);
+                area.select();
+                window.document.execCommand("copy");
+                window.document.body.removeChild(area);
+                setCopied(true);
+            } catch { /* ignore */ }
+        }
+        window.setTimeout(() => setCopied(false), 1800);
+    };
+
+    const saveFile = async () => {
+        try {
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+            const { downloadFile } = await import("@/lib/download-utils");
+            await downloadFile(blob, fileName);
+            setSaveNotice("已保存");
+        } catch {
+            setSaveNotice("保存失败，可复制全文");
+        }
+        window.setTimeout(() => setSaveNotice(""), 2600);
+    };
+
+    return (
+        <div className="chat-media-file-wrap">
+            <div
+                className="chat-media-file-card chat-media-file-generic"
+                style={{ cursor: "pointer" }}
+                onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
+            >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                <span className="chat-media-file-title">{fileName}</span>
+            </div>
+            <div style={{ fontSize: "11px", color: "#9aa0a6", padding: "2px 4px" }}>
+                {formatTxtSize(sizeBytes)} · 点击查看全文
+            </div>
+            {preview && (
+                <div style={{
+                    fontSize: "12px", color: "#7a7f84", whiteSpace: "pre-wrap", wordBreak: "break-word",
+                    padding: "6px 8px", borderLeft: "2px solid rgba(0,0,0,.08)", margin: "2px 4px 0",
+                }}>
+                    {preview}{trimmedContent.length > 120 ? "…" : ""}
+                </div>
+            )}
+            {modalOpen && typeof document !== "undefined" && createPortal(
+                <div className="modal-overlay" onClick={(e) => { e.stopPropagation(); setModalOpen(false); }}>
+                    <div
+                        className="modal-dialog chat-txt-file-modal"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ maxWidth: 560, maxHeight: "84vh", display: "flex", flexDirection: "column" }}
+                    >
+                        <div className="modal-header" data-ui="modal-header">
+                            <h3 className="modal-title" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fileName}</h3>
+                        </div>
+                        <div className="modal-body" data-ui="modal-body" style={{ overflow: "auto", minHeight: 0 }}>
+                            <pre style={{
+                                whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: "13px",
+                                lineHeight: 1.7, margin: 0, fontFamily: "inherit",
+                            }}>{content}</pre>
+                        </div>
+                        <div className="modal-footer" data-ui="modal-footer">
+                            <span style={{ fontSize: "11px", color: "#9aa0a6", marginRight: "auto" }}>{formatTxtSize(sizeBytes)}</span>
+                            <button type="button" className="ui-btn ui-btn-outline" onClick={() => { void copyText(); }}>
+                                {copied ? "已复制" : "复制全文"}
+                            </button>
+                            <button type="button" className="ui-btn ui-btn-primary" onClick={() => { void saveFile(); }}>
+                                {saveNotice || "保存 .txt"}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body,
+            )}
         </div>
     );
 }

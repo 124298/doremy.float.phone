@@ -217,6 +217,8 @@ const CHAT_VISUAL_MEDIA_TYPES = new Set([
     // 角色寄来的 HTML 信件卡：正文在 mediaData 里、content 为空，
     // 不登记为可视媒体就会被 isHiddenChatFlowMessage 判成「空消息」整条隐藏。
     "html_card",
+    // 角色发的本地 txt 文件：同样 content 为空、正文在 mediaData 里，必须登记为可视媒体。
+    "text_file",
 ]);
 
 const WEIXIN_CLOUD_DELETE_TIMEOUT_MS = 15000;
@@ -263,6 +265,7 @@ const CHAT_MEDIA_BUBBLE_TYPES = new Set([
     "app_card",
     "media_file",
     "html_card",
+    "text_file",
 ]);
 
 const STANDALONE_CARD_BUBBLE_STYLE = {

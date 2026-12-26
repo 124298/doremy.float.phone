@@ -1255,7 +1255,7 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
         case "html_card":
             return `[HTML卡片:${d?.htmlCardTitle || "信件"}]`;
         case "text_file":
-            return `[TXT_FILE:${d?.fileName || "文件"}]`;
+            return `[TXT_FILE:${d?.textFileName || "文件.txt"}]`;
         default:
             return msg.content;
     }

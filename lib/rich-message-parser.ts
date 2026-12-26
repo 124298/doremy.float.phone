@@ -669,6 +669,36 @@ function parseSegment(segment: string, parts: ParsedMessagePart[]) {
     parts.push({ content: segment });
 }
 
+// ── TXT file block ───────────────────────────────────────
+// 角色发的本地 txt 文件：[TXT_FILE:文件名.txt]正文[/TXT_FILE]，正文可跨行。
+// 与 HTML 信件一样，必须在按空行分段之前整块摘掉，否则正文里的空行会把文件切碎。
+
+const TXT_FILE_MAX_BYTES = 50 * 1024;
+
+/** 文件名安全过滤：去掉各系统非法字符，保留中文，默认补 .txt。 */
+function sanitizeTxtFileName(input: string): string {
+    const cleaned = (input || "")
+        .replace(/[\\/:*?"<>|]/g, "_")
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 80);
+    const base = cleaned || "未命名文件";
+    return /\.txt$/i.test(base) ? base : `${base}.txt`;
+}
+
+/** 内容按 UTF-8 字节数上限 50KB 截断，避免单个文件过大拖垮渲染。 */
+function clipTxtFileContent(text: string): string {
+    if (!text) return text;
+    if (typeof TextEncoder === "undefined") {
+        return text.length > TXT_FILE_MAX_BYTES ? text.slice(0, TXT_FILE_MAX_BYTES) : text;
+    }
+    const encoded = new TextEncoder().encode(text);
+    if (encoded.length <= TXT_FILE_MAX_BYTES) return text;
+    const decoded = new TextDecoder().decode(encoded.slice(0, TXT_FILE_MAX_BYTES));
+    return decoded.replace(/\uFFFD+$/, "");
+}
+
 // ── Main parser ──────────────────────────────────────────
 
 export function parseAIResponse(rawText: string, previousState: StateValue[]): ParsedAIResponse {
@@ -683,6 +713,19 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
         /\[(?:HTML卡片|HTML信件|信件卡片)\s*[：:]\s*([^\]\n]{0,60})\]([\s\S]*?)\[\/(?:HTML卡片|HTML信件|信件卡片)\]/gi,
         (_match, title: string, html: string) => {
             htmlCards.push({ title: String(title ?? "").trim(), html: String(html ?? "") });
+            return "";
+        },
+    );
+    // 角色发的本地 txt 文件：[TXT_FILE:文件名.txt]正文[/TXT_FILE]，正文可跨行。
+    // 同样必须在分段前整块摘掉。
+    const txtFiles: { fileName: string; content: string }[] = [];
+    rawText = rawText.replace(
+        /\[TXT_FILE\s*[：:]\s*([^\]\n]{0,120})\]([\s\S]*?)\[\/TXT_FILE\]/gi,
+        (_match, fileName: string, content: string) => {
+            txtFiles.push({
+                fileName: sanitizeTxtFileName(String(fileName ?? "").trim()),
+                content: clipTxtFileContent(String(content ?? "")),
+            });
             return "";
         },
     );
@@ -780,6 +823,16 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
             mediaType: "html_card",
             // status: "pending" = 未拆封；用户在信件弹窗点「收下信件」后由气泡写成 "received"
             mediaData: { htmlCardTitle: card.title, htmlCardHtml: card.html, status: "pending" },
+        });
+    }
+
+    // 4.6 本地 txt 文件：一条文件一条消息，正文原样带出，渲染层做纯文本转义。
+    for (const file of txtFiles) {
+        if (!file.content.trim()) continue;
+        parts.push({
+            content: "",
+            mediaType: "text_file",
+            mediaData: { textFileName: file.fileName, textFileContent: file.content },
         });
     }
 
