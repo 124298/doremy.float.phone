@@ -1252,6 +1252,10 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
         case "decline_payment_request":
             if (isGroup && d?.claimer && d?.owner) return `[${d.claimer}拒绝了${d.owner}的代付]`;
             return "[拒绝代付]";
+        case "html_card":
+            return `[HTML卡片:${d?.htmlCardTitle || "信件"}]`;
+        case "text_file":
+            return `[TXT_FILE:${d?.fileName || "文件"}]`;
         default:
             return msg.content;
     }

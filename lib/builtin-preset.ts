@@ -7,7 +7,7 @@ import { getCheckPhonePromptTags } from "./checkphone-config";
 import { createBuiltinAppPrompts } from "./builtin-app-prompts";
 
 export const BUILTIN_PRESET_ID = "builtin_default_v1";
-export const BUILTIN_PRESET_VERSION = 265; // 升版本会用出厂内容重写用户的内置预设副本（自定义会丢），非必要不升
+export const BUILTIN_PRESET_VERSION = 266; // 升版本会用出厂内容重写用户的内置预设副本（自定义会丢），非必要不升
 
 export function createBuiltinPreset(): PresetConfig {
     const now = Date.now();
@@ -473,6 +473,12 @@ export function createBuiltinPreset(): PresetConfig {
                     "",
                     "### 拒绝代付",
                     "【格式】[拒绝代付]",
+                    "",
+                    "### 发 HTML 信件 / 日记卡片",
+                    "【格式】[HTML卡片:标题]",
+                    "正文（可用简单 HTML 排版）",
+                    "[/HTML卡片]",
+                    "【规则】只在你想给{{user}}寄一封正式的信、写一篇日记或长文时使用；标题简洁；正文可用 <p>、<br>、<strong>、<em>、<h1>-<h3>、<ul>/<li> 等简单标签排版，禁止 script、iframe 和外链。",
                     "",
                     "{{customAppRichMediaDirectives}}",
                     "",
